@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Private Chat</title>
+  </head>
+  <body>
+    <h2>1-to-1 Private Chat</h2>
+
+    <input id="username" placeholder="Enter username" />
+    <button onclick="joinChat()">Join</button>
+
+    <h3>select user from Online Users:</h3>
+    <ul id="users"></ul>
+
+    <h3>Chat:</h3>
+    <div
+      id="chat"
+      style="border: 1px solid black; height: 200px; overflow: auto"
+    ></div>
+
+    <input id="message" placeholder="Enter message" />
+    <button onclick="sendMessage()">Send</button>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const socket = io();
+      let selectedUser = null;
+
+      function joinChat() {
+        const username = document.getElementById("username").value;
+        socket.emit("join", username);
+      }
+
+      socket.on("onlineUsers", (users) => {
+        const usersList = document.getElementById("users");
+        usersList.innerHTML = "";
+
+        users.forEach((user) => {
+          const li = document.createElement("li");
+          li.textContent = user;
+          li.onclick = () => selectUser(user);
+          usersList.appendChild(li);
+        });
+      });
+
+      function selectUser(user) {
+        selectedUser = user;
+        alert("Chatting with " + user);
+      }
+
+      function sendMessage() {
+        const msg = document.getElementById("message").value;
+
+        if (!selectedUser) {
+          alert("Select a user first!");
+          return;
+        }
+
+        socket.emit("privateMessage", {
+          to: selectedUser,
+          message: msg,
+        });
+
+        addMessage("Me: " + msg);
+        document.getElementById("message").value = "";
+      }
+
+      socket.on("privateMessage", ({ from, message }) => {
+        addMessage(from + ": " + message);
+      });
+
+      function addMessage(msg) {
+        const chat = document.getElementById("chat");
+        const p = document.createElement("p");
+        p.textContent = msg;
+        chat.appendChild(p);
+      }
+    </script>
+  </body>
+</html>
